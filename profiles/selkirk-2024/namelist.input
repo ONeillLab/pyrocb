@@ -7,11 +7,11 @@
  start_year                          = 2024, 2024, 2024,
  start_month                         = 06,   06,   06,
  start_day                           = 27,   27,   27,
- start_hour                          = 15,   15,   15,
+ start_hour                          = 20,   20,   20,
  end_year                            = 2024, 2024, 2024,
  end_month                           = 06,   06,   06,
  end_day                             = 28,   28,   28,
- end_hour                            = 23,   23,   23,
+ end_hour                            = 22,   22,   22,
  interval_seconds                    = 3600,
  input_from_file                     = .true., .true., .true.,
  history_interval                    = 60,   60,   20,
@@ -38,18 +38,18 @@
  time_step_fract_num                 = 0,		
  time_step_fract_den                 = 1,
  max_dom                             = 3,
- e_we                                = 300,  301,  301,
- e_sn                                = 300,  301,  301,
+ e_we                                = 343,  346,  346,
+ e_sn                                = 343,  346,  346,
  e_vert                              = 50,   50,   50,	
  p_top_requested                     = 5000,		
  num_metgrid_levels                  = 38,		
  num_metgrid_soil_levels             = 4,		
- dx                                  = 1800, 600,  200,
- dy                                  = 1800, 600,  200,
+ dx                                  = 1575, 525,  175,
+ dy                                  = 1575, 525,  175,
  grid_id                             = 1,    2,    3,
  parent_id                           = 1,    1,    2,
- i_parent_start                      = 1,    100,  100,
- j_parent_start                      = 1,    100,  100,
+ i_parent_start                      = 1,    115,  115,
+ j_parent_start                      = 1,    115,  115,
  parent_grid_ratio                   = 1,    3,    3,
  parent_time_step_ratio              = 1,    3,    3,	
  feedback                            = 1,
@@ -133,7 +133,7 @@
  ifire                               = 0, 0, 1,
  fire_num_ignitions                  = 0, 0, 0,
  fire_is_real_perim                  = .false., .false., .true.,
- fire_perimeter_time                 = 0.0, 0.0, 32400, !9*3600 = 32400
+ fire_perimeter_time                 = 0.0, 0.0, 150, !9*3600 = 32400
 
  ! Fuel configurations (Set -1 to ensure fuel reads from your real WPS input data)
  fire_fuel_read                      = 0, 0, -1,
@@ -168,8 +168,8 @@
  /
 
  &namelist_quilt
- nio_tasks_per_group                 = 0,		
+ nio_tasks_per_group                 = 8,		
  ! How many dedicated CPU cores handle reading/writing output files. 0 means the compute cores handle I/O
- nio_groups                          = 1
+ nio_groups                          = 2
  ! num I/O groups
  /
