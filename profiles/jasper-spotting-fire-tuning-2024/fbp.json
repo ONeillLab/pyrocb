@@ -1,9 +1,9 @@
 {
     "Overall": {
-        "ffmc": 88,
-        "bui": 155,
+        "ffmc": 89,
+        "bui": 150,
         "curing_degree": 60,
-        "wind_speed": 13
+        "wind_speed": 10
     },
     "1": {
         "name": "C-1 Spruce-Lichen Woodland",
@@ -37,7 +37,7 @@
     },
     "7": {
         "name": "C-7 Ponderosa Pine / Douglas Fir",
-        "sfc": 3.1836,
+        "sfc": 3.1258,
         "ros": 1.3667,
         "hfi": 1281.7
     },

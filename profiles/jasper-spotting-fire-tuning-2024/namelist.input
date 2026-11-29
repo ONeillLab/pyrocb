@@ -179,7 +179,7 @@
  fire_is_real_perim                   = .true., .true.,
 
  !Firebrand Spotting
- fs_firebrand_gen_lim = 1000,
+ fs_firebrand_gen_lim = 5000,
  fs_firebrand_gen_dt  = 30,
  /
 

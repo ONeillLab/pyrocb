@@ -23,4 +23,4 @@ ln -sf $PCB_OUTPUT_DIR/$PROFILE/geo_em/geo_em.d01.nc .
 ln -sf $PCB_OUTPUT_DIR/$PROFILE/geo_em/geo_em.d02.nc .
 ln -sf $PCB_OUTPUT_DIR/$PROFILE/geo_em/geo_em.d03.nc .
 
-ln -s $PCB_OUT_DIR/WRF-SFIRE/test/em_fire/hill/namelist.fire_emissions.tracers $PCB_OUTPUT_DIR/$PROFILE/real_em/namelist.fire_emissions
+ln -sf $PCB_OUT_DIR/WRF-SFIRE/test/em_fire/hill/namelist.fire_emissions.tracers $PCB_OUTPUT_DIR/$PROFILE/real_em/namelist.fire_emissions

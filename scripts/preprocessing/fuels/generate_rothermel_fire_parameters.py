@@ -11,7 +11,7 @@ fbp_json_path = f"{path}/profile/fbp.json"
 # Rothermel. 1972 Table 2
 HEAT_CONSTANT = 8000 # btu / lb
 CMBCNST = 17.433e6 # J/kg
-FIRE_DRIVEN_WIND_AMPLIFICATION = 1.3
+FIRE_DRIVEN_WIND_AMPLIFICATION = 1.0
 def maximum_reaction_velocity(surface_area_volume_ratio):
     """Computes maximum reaction velocity based on Rothermel. 1972 eq. 36, as given in Andrews 2018 Table 3"""
     gamma_prime_max = (surface_area_volume_ratio ** 1.5) * (495 + 0.05940 * surface_area_volume_ratio ** 1.5) ** -1
