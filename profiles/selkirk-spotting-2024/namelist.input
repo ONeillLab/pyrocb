@@ -16,7 +16,7 @@
  input_from_file                     = .true., .true., .true.,
  history_interval                    = 60,   60,   20,
  ! how often wrf writes output to the wrfout files in mins
- history_outname = '$PCB_OUT_DIR/output/selkirk-2024/history/wrfout_d<domain>_<date>'
+ history_outname = '$PCB_OUT_DIR/output/$PROFILE/history/wrfout_d<domain>_<date>'
  ! Set output locations
  frames_per_outfile                  = 1,    1,    1,	
  ! how many output timesteps go into each wrfout file
@@ -130,21 +130,21 @@
 /
 
  &fire
- ifire                               = 0, 0, 1,
+ ifire                               = 0, 0, 2,
  fire_num_ignitions                  = 0, 0, 0,
  fire_is_real_perim                  = .false., .false., .true.,
- fire_perimeter_time                 = 0.0, 0.0, 150, !9*3600 = 32400
+ fire_perimeter_time                 = 0.0, 0.0, 1980, !9*3600 = 32400
 
  ! Adjust coordinates here
- fire_tign_in_time                   = 0.0, 0.0, 10800,
+ fire_tign_in_time                   = 0.0, 0.0, 1980,
 
  fire_ignition_start_lon1 = 0, 0, -137.7,
  fire_ignition_start_lat1 = 0, 0, 62.8,
  fire_ignition_end_lon1   = 0, 0, -137.7,
  fire_ignition_end_lat1   = 0, 0, 62.8,
  fire_ignition_radius1    = 0, 0, 200,
- fire_ignition_start_time1 = 0, 0, 150,
- fire_ignition_end_time1  = 0, 0, 180,
+ fire_ignition_start_time1 = 0, 0, 1900,
+ fire_ignition_end_time1  = 0, 0, 1980,
 
  ! Fuel configurations (Set -1 to ensure fuel reads from your real WPS input data)
  fire_fuel_read                      = 0, 0, -1,
@@ -192,7 +192,7 @@
  /
 
  &namelist_quilt
- nio_tasks_per_group                 = 8,		
+ nio_tasks_per_group                 = 0,		
  ! How many dedicated CPU cores handle reading/writing output files. 0 means the compute cores handle I/O
  nio_groups                          = 0
  ! num I/O groups
