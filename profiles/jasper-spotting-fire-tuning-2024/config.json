@@ -7,7 +7,7 @@
     ],
     "tiles": ["083C", "083D", "083E", "083F"],
     "run_start_time": "2024-07-23_02:00:00",
-    "ignition_start_time": "2024-07-23_05:00:00",
+    "ignition_start_time": "2024-07-23_04:50:00",
     "time": {
         "year": ["2024"],
         "month": ["07"],
