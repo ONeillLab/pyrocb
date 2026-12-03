@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --account=def-oneill
 #SBATCH --job-name=wrf_$PROFILE
-#SBATCH --time=23:00:00
+#SBATCH --time=11:00:00
 #SBATCH --nodes=2
 #SBATCH --ntasks-per-node=192
 #SBATCH --mem=0
