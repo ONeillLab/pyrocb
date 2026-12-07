@@ -21,8 +21,8 @@ from geoutils import bound_expansion
 print(profile)
 analysis_dir = f"{analysis_path}{os.path.basename(profile)}"
 print(analysis_dir)
-gif_timestep = 1/6
-gif_fps = 3
+gif_timestep = 1/12
+gif_fps = 4
 
 # --- Plot / grid config -------------------------------------------------------
 SR = 7                  # fire subgrid ratio (sr_x / sr_y from the namelist)

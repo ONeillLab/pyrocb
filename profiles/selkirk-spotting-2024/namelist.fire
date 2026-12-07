@@ -59,12 +59,6 @@ no_fuel_cat = 14,                   ! extra category for no fuel
  ! weight parameter determines the slope of the mass loss curve
  weight = 7.,  7.,  7., 180., 100., 100., 100.,
          900., 900., 900., 900., 900., 900., 7. ,
-! !----- 1.12083 is 5 tons/acre.  5-50 tons/acre orig., 100-300 after blowdown
-! fci_d = 0., 0., 0., 1.123, 0., 0., 0.,
-!      1.121, 1.121, 1.121, 1.121, 1.121, 1.121, 0.,
-! fct = 60., 60., 60., 60., 60., 60., 60.,
-!      60., 120., 180., 180., 180., 180. , 60.,
-! ichap = 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 
 /
 !&fuel_moisture
