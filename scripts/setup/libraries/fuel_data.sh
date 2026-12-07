@@ -1,8 +1,5 @@
 # Sylvio Dos Reis, 2026 
 # Downloads and extracts Canadian Fire Behaviour Prediction Fuel Types for Canada, Anderson 13 types for CONUSA and Alaska, and Scott and Burgan 40 types for CONUSA and Alaska
-
-python $PCB_OVERWRITE_PROFILE_VARS
-
 echo [LOG] Downloading Canada Fire Behavior Prediction Fuel Types
 wget "https://cwfis.cfs.nrcan.gc.ca/downloads/fuels/current/FBP_fueltypes_Canada_30m_EPSG3978_20240522.zip" -O "$PCB_DATA_DIR/FBP_fueltypes_Canada_30m_EPSG3978_20240522.zip"
 mkdir "$PCB_DATA_DIR/FBP_fueltypes_Canada_30m" 
@@ -31,4 +28,3 @@ wget "https://www.landfire.gov/data-downloads/AK_LF2024/LF2024_FBFM40_AK.zip" -O
 mkdir "$PCB_DATA_DIR/LF2024_FBFM40_AK"
 unzip -n -d "$PCB_DATA_DIR/LF2024_FBFM40_AK" "$PCB_DATA_DIR/LF2024_FBFM40_AK.zip"
 rm -rf "$PCB_DATA_DIR/LF2024_FBFM40_AK.zip"
-

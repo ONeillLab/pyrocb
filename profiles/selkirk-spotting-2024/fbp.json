@@ -1,0 +1,89 @@
+{
+    "Overall": {
+        "ffmc": 90,
+        "bui": 97,
+        "curing_degree": 60,
+        "wind_speed": 10
+    },
+    "1": {
+        "name": "C-1 Spruce-Lichen Woodland",
+        "sfc": 1.3988,
+        "ros": 1.0336,
+        "hfi": 433.74
+    },
+    "2": {
+        "name": "C-2 Boreal Spruce",
+        "sfc": 3.3612,
+        "ros": 9.3406,
+        "hfi": 9418.8
+    },
+    "3": {
+        "name": "C-3 Mature Jack or Lodepole Pine",
+        "sfc": 3.0013,
+        "ros": 2.361,
+        "hfi": 2125.8
+    },
+    "4": {
+        "name": "C-4 Immature Jack or Lodgepole Pine",
+        "sfc": 3.0013,
+        "ros": 9.4436,
+        "hfi": 8502.8
+    },
+    "5": {
+        "name": "C-5 Red and White Pine",
+        "sfc": 2.5674,
+        "ros": 0.75644,
+        "hfi": 582.63
+    },
+    "7": {
+        "name": "C-7 Ponderosa Pine / Douglas Fir",
+        "sfc": 3.0367,
+        "ros": 1.6922,
+        "hfi": 1541.6
+    },
+    "11": {
+        "name": "D-1 Leafless Aspen",
+        "sfc": 1.2458,
+        "ros": 1.6407,
+        "hfi": 613.2
+    },
+    "13": {
+        "name": "D-1/D-2 Aspen",
+        "sfc": 1.2458,
+        "ros": 1.6407,
+        "hfi": 613.2
+    },
+    "31": {
+        "name": "O-1a Matted Grass",
+        "sfc": 0.3500,
+        "ros": 3.9216,
+        "hfi": 411.77
+    },
+    "415": {
+        "name": "M-1 Boreal Mixwood - Leafless (15% Conifer)",
+        "sfc": 1.5631,
+        "ros": 2.8114,
+        "hfi": 1318.4
+    },
+    "625": {
+        "name": "M-1/M-2 Boreal Mixwood (25% Conifer)",
+        "sfc": 1.7747,
+        "ros": 2.612,
+        "hfi": 1390.6
+    },
+    "650": {
+        "name": "M-1/M-2 Boreal Mixwood (50% Conifer)",
+        "sfc": 2.3035,
+        "ros": 4.8966,
+        "hfi": 3383.9
+    },
+    "675": {
+        "name": "M-1/M-2 Boreal Mixwood (75% Conifer)",
+        "sfc": 2.8324,
+        "ros": 7.1812,
+        "hfi": 6102.0
+    },
+    "9999": {
+        "name": "Non-fuel"
+    }
+}

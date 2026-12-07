@@ -1,24 +1,26 @@
 #!/bin/bash
 #SBATCH --account=def-oneill
 #SBATCH --job-name=wrf_$PROFILE
-#SBATCH --time=30:00:00
-#SBATCH --nodes=5
+#SBATCH --time=18:00:00
+#SBATCH --nodes=4
 #SBATCH --ntasks-per-node=192
 #SBATCH --mem=0
-#SBATCH --output=$PCB_OUT_DIR/logs/$PROFILE/%x_%j.out
-#SBATCH --error=$PCB_OUT_DIR/logs/$PROFILE/%x_%j.err
+#SBATCH --output=$PCB_OUT_DIR/logs/selkirk-2024/%x_%j.out
+#SBATCH --error=$PCB_OUT_DIR/logs/selkirk-2024/%x_%j.err
 #SBATCH --mail-type=ALL
 #SBATCH --mail-user=$PCB_EMAIL
 
 source $SCRATCH/pyrocb/alliance_can_shell_setup.sh 
 module load StdEnv/2023 gcc/12 openmpi/4.1.5
-echo $PCB_OUT_DIR
 
 PROFILE=`cat $PCB_OUT_DIR/profile/profile`
 echo $PROFILE
 
 # Remove old history files. Make sure you saved files before!
+mkdir -p $PCB_OUTPUT_DIR/$PROFILE/history/full
 cd $PCB_OUTPUT_DIR/$PROFILE/history
+rm -rf wrfout_d0*
+cd $PCB_OUTPUT_DIR/$PROFILE/history/full
 rm -rf wrfout_d0*
 
 cd $PCB_OUTPUT_DIR/$PROFILE/wrfout

@@ -21,8 +21,8 @@ from geoutils import bound_expansion
 print(profile)
 analysis_dir = f"{analysis_path}{os.path.basename(profile)}"
 print(analysis_dir)
-gif_timestep = 1/6
-gif_fps = 3
+gif_timestep = 1/12
+gif_fps = 4
 
 # --- Plot / grid config -------------------------------------------------------
 SR = 7                  # fire subgrid ratio (sr_x / sr_y from the namelist)
@@ -202,6 +202,7 @@ earliest_file = min(wrfouts, key=wrfouts.get)
 with Dataset(os.path.join(profile, earliest_file)) as ds0:
     ignition = read_var(ds0, 'TIGN_G')
 ignition = relax_zone_remover(ignition, SR)
+mean_ignition = np.mean(ignition)
 ignition_masked = np.ma.masked_where(ignition >= 1e6, ignition)
 
 # --- Main loop: one frame per gif_timestep ------------------------------------
@@ -223,7 +224,7 @@ while current_time <= end_time:
     g2 = gdf[gdf.ACQ_DATETIME <= current_time]
     if len(g2) > 0:
         most_recent_satellite_time = g2.ACQ_DATETIME.max()
-        g2, window_start, window_end = filter_time(g2, most_recent_satellite_time, window=4)
+        g2, window_start, window_end = filter_time(g2, most_recent_satellite_time, window=1)
 
     alpha_gdf = alpha_shape_from_points(g2)
 
@@ -253,9 +254,9 @@ while current_time <= end_time:
 
 
         if len(g2) > 0:
-            satellite_time = (most_recent_satellite_time - datetime.timedelta(hours = 1)).strftime("%d-%m %H:%M")
+            satellite_time = (most_recent_satellite_time - datetime.timedelta(hours = 0)).strftime("%d-%m %H:%M")
             satellites = ", ".join(list(set(g2.INSTRUMENT)))
-            g2.plot(ax=ax1, color='green', markersize=5, alpha=0.5, zorder=3, label=f'satellite detections ({satellite_time} $\pm$ 01:00, {satellites})')
+            g2.plot(ax=ax1, color='green', markersize=5, alpha=0.5, zorder=3, label=f'satellite detections ({most_recent_satellite_time} $\pm$ 00:30, {satellites})')
 
         if alpha_gdf is not None:
             alpha_gdf.plot(ax=ax1, facecolor='green', edgecolor='none', alpha=0.25, linewidth=1.5, zorder=2)
@@ -277,9 +278,10 @@ while current_time <= end_time:
         xf_c = relax_zone_remover(xf, SR)
         yf_c = relax_zone_remover(yf, SR)
 
-        ignition_cs = ax2.contourf(xf_c, yf_c, ignition_masked, cmap='Purples', levels=8)
-        ignition_cbar = plt.colorbar(ignition_cs, ax=ax2, pad=0.02)
-        ignition_cbar.set_label('Ignition time (s)')
+        if mean_ignition > 1e-3:
+            ignition_cs = ax2.contourf(xf_c, yf_c, ignition_masked, cmap='Purples', levels=8)
+            ignition_cbar = plt.colorbar(ignition_cs, ax=ax2, pad=0.02)
+            ignition_cbar.set_label('Ignition time (s)')
 
         if NBAC:
             nbac.to_crs('EPSG:4326').plot(color='purple', alpha=0.5, ax=ax2, label='NBAC perimeter')

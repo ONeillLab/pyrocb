@@ -20,6 +20,8 @@ done
 
 echo "Deleting $PCB_DATA_DIR/geog"
 rm -rf "$PCB_DATA_DIR/geog"
+echo "Deleting $PCB_DATA_DIR/grib"
+rm -rf "$PCB_DATA_DIR/grib"
 echo "Resetting profile"
 rm -rf "$PCB_OUT_DIR/profile"
 rm -rf "$PCB_OUT_DIR/profile_ln"
