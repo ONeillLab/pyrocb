@@ -18,6 +18,16 @@ for item in *; do
     esac
 done
 
+cd $PCB_INPUT_DIR
+for item in *; do
+    case "$item" in
+        crosswalk|crosstab|complete);;
+        *)
+            echo "Deleting $item"
+            rm -rf -- "$item";;
+    esac
+done
+
 echo "Deleting $PCB_DATA_DIR/geog"
 rm -rf "$PCB_DATA_DIR/geog"
 echo "Deleting $PCB_DATA_DIR/grib"
