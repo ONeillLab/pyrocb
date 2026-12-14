@@ -10,7 +10,7 @@
  start_hour                          = 18,   18,   18,
  end_year                            = 2024, 2024, 2024,
  end_month                           = 06,   06,   06,
- end_day                             = 28,   28,   28,
+ end_day                             = 29,   29,   29,
  end_hour                            = 23,   23,   23,
  interval_seconds                    = 3600,
  input_from_file                     = .true., .true., .true.,
