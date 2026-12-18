@@ -1,5 +1,7 @@
 # Sylvio Dos Reis, 2026
-# Plots the observed satellite fire perimeter and simulated fire perimeter by frame. Then combines each frame into a gif
+# Plots the observed satellite fire detections (points and alpha-shape footprint) and the simulated fire perimeter by frame,
+# with surface wind, ground fire heat flux and ignition time. Also saves overview maps of all detections and those within the profile bounds.
+# Then combines each frame into a gif and an mp4
 import sys
 _, utils_path, profile, analysis_path = sys.argv
 
@@ -11,6 +13,7 @@ import numpy as np
 import geopandas as gpd
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.colors import BoundaryNorm
 from netCDF4 import Dataset
 import imageio.v2 as imageio
 from alpha_shapes.alpha_shapes import Alpha_Shaper
@@ -30,7 +33,12 @@ WIND_LEVEL = 0           # vertical level index for wind quiver (0 = surface)
 QUIVER_SKIP = 12         # quiver arrow density
 tag = 'Fire perimeter (φ=0)'
 linecolor = 'red'
-NBAC = False             # no NBAC shapefile is wired into this script (see note below)
+NBAC = False             # no NBAC shapefile is loaded in this script, so keep False (nbac is never defined)
+HFX_THRESH = 100 # W/m2, heat flux below this is transparent
+HFX_LEVELS = np.linspace(HFX_THRESH, 5e4, 20)
+
+# Discrete norm shared by the contours and the colour bar: one colour per level bin, so the bar shows blocks instead of a gradient
+HFX_NORM = BoundaryNorm(HFX_LEVELS, 256, extend='max')
 
 
 def load_wrfout(data_dir, date_str):
@@ -208,7 +216,7 @@ ignition_masked = np.ma.masked_where(ignition >= 1e6, ignition)
 # --- Main loop: one frame per gif_timestep ------------------------------------
 current_time = start_time
 i = 0
-saved_files = []  # track filenames in order for the GIF
+saved_files = []  # track filenames in order for the GIF and mp4
 while current_time <= end_time:
 
     closest_wrfout = None
@@ -244,12 +252,17 @@ while current_time <= end_time:
         hgt = read_var(ds, 'HGT')      # terrain height (atm grid)
         fhfx = read_var(ds, 'FGRNHFX')  # fire heat flux (fire grid)
 
-        fig, axes = plt.subplots(1, 2, figsize=(18, 8))
+        print(f"max heat flux: {fhfx.max():.2e} W/m2")
+
+        fig, axes = plt.subplots(1, 2, figsize=(22, 10))
+        fig.subplots_adjust(left=0.05, right=0.86, bottom=0.08, top=0.92, wspace=0.45) # fixed layout, colour bars sit in their own inset axes so they never resize the panels
         ax1, ax2 = axes
+        for ax in axes.ravel():
+            ax.set_box_aspect(1) # every panel is drawn as a square box
 
         # ── LEFT PANEL: terrain + fire perimeter + wind + satellite detections ──
         CS = ax1.contourf(xlon, xlat, hgt, levels=20, cmap='gray')
-        cbar1 = plt.colorbar(CS, ax=ax1, pad=0.02)
+        cbar1 = fig.colorbar(CS, cax=ax1.inset_axes([1.03, 0, 0.03, 1]))
         cbar1.set_label('Terrain height (m)')
 
 
@@ -280,7 +293,7 @@ while current_time <= end_time:
 
         if mean_ignition > 1e-3:
             ignition_cs = ax2.contourf(xf_c, yf_c, ignition_masked, cmap='Purples', levels=8)
-            ignition_cbar = plt.colorbar(ignition_cs, ax=ax2, pad=0.02)
+            ignition_cbar = fig.colorbar(ignition_cs, cax=ax2.inset_axes([1.03, 0, 0.03, 1]))
             ignition_cbar.set_label('Ignition time (s)')
 
         if NBAC:
@@ -293,10 +306,10 @@ while current_time <= end_time:
             alpha_gdf.plot(ax=ax2, edgecolor='lime', facecolor='none', alpha=0.25, linewidth=1.5, zorder=2)
             ax2.plot([], [], color='lime', label=f'satellite alpha-shape footprint ({satellite_time} $\pm$ 01:00, {satellites})')
 
-        # Mask zeros so unburned area is transparent
-        fhfx_masked = np.ma.masked_where(fhfx_c < 100, fhfx_c)  # threshold in W/m²
-        CS2 = ax2.contourf(xf_c, yf_c, fhfx_masked, levels=20, cmap='copper_r', zorder= 4)
-        cbar2 = plt.colorbar(CS2, ax=ax2, pad=0.02)
+        # Mask heat flux below HFX_THRESH so unburned area is transparent
+        fhfx_masked = np.ma.masked_where(fhfx_c < HFX_THRESH, fhfx_c)  # threshold in W/m²
+        CS2 = ax2.contourf(xf_c, yf_c, fhfx_masked, levels=HFX_LEVELS, norm=HFX_NORM, extend='max', cmap='copper_r', zorder= 4)
+        cbar2 = fig.colorbar(plt.cm.ScalarMappable(norm=HFX_NORM, cmap='copper_r'), cax=ax2.inset_axes([1.23, 0, 0.03, 1]), extend='max', ticks=HFX_LEVELS, format='%.0f') # discrete colour bar
         cbar2.set_label('Ground fire heat flux (W/m²)')
 
         fire_perimeter_plot(ax2, xf, yf, lfn, color=linecolor, label=tag, zorder= 5)
@@ -307,10 +320,9 @@ while current_time <= end_time:
         ax2.legend(loc='upper left', fontsize=8)
 
         fig.suptitle(current_time.strftime(format_string))
-        plt.tight_layout()
         frame_name = current_time.strftime("%Y%m%d-%H%M")
         frame_path = f"{perimeter_output_path}/fire_perimeter{frame_name}.png"
-        plt.savefig(frame_path, dpi=150, bbox_inches='tight')
+        plt.savefig(frame_path, dpi=150) # no bbox_inches='tight' so every frame is exactly the same size
         plt.close(fig)
         saved_files.append(frame_path)
 
@@ -319,12 +331,18 @@ while current_time <= end_time:
 
 print(f"Saved {i} frames to {perimeter_output_path}")
 
-# --- Assemble the frames into a GIF -------------------------------------------
+# --- Assemble the frames into a GIF and an mp4 -------------------------------------------
 if len(saved_files) > 1:
     gif_path = f"{perimeter_output_path}/fire_perimeter_animation.gif"
     with imageio.get_writer(gif_path, mode='I', fps=gif_fps, loop=0) as writer:
         for fname in saved_files:
             writer.append_data(imageio.imread(fname))
     print(f'Saved animation: {gif_path}')
+
+    video_path = f"{perimeter_output_path}/fire_perimeter_animation.mp4"
+    with imageio.get_writer(video_path, fps=gif_fps, codec='libx264', quality=8, pixelformat='yuv420p') as writer:
+        for fname in saved_files:
+            writer.append_data(imageio.imread(fname))
+    print(f'Saved video: {video_path}')
 else:
-    print('No frames were saved — skipping GIF creation.')
+    print('No frames were saved — skipping GIF and video creation.')

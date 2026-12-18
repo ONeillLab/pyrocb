@@ -1,5 +1,6 @@
 # Sylvio Dos Reis, 2026
-# Plots the observed satellite fire perimeter and simulated fire perimeter by frame. Then combines each frame into a gif
+# Plots column-integrated cloud water, cloud ice and fire smoke (kg/m2) over the terrain by frame, with the simulated fire perimeter and surface wind.
+# Then combines each frame into a gif and an mp4
 import sys
 _, utils_path, profile, analysis_path = sys.argv
 
@@ -11,6 +12,7 @@ import numpy as np
 import geopandas as gpd
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.colors import BoundaryNorm
 from netCDF4 import Dataset
 import imageio.v2 as imageio
 from alpha_shapes.alpha_shapes import Alpha_Shaper
@@ -31,14 +33,24 @@ WIND_LEVEL = 0           # vertical level index for wind quiver (0 = surface)
 QUIVER_SKIP = 12         # quiver arrow density
 tag = 'Fire perimeter (φ=0)'
 linecolor = 'red'
-NBAC = False             # no NBAC shapefile is wired into this script (see note below)
+NBAC = False             # unused in this script, no NBAC shapefile is wired in
 SMOKE_VAR = 'fire_smoke'
 QC_THRESH = 1e-6
 QC_LEVELS = np.linspace(QC_THRESH, 5e-3, 15)
 QI_THRESH = 1e-5
-QI_LEVELS = np.linspace(QI_THRESH, 1e-3, 15)  
-SM_THRESH = 1e-6                               
-SM_LEVELS = np.linspace(SM_THRESH, 1e-2, 15)   
+QI_LEVELS = np.linspace(QI_THRESH, 1e-3, 15)
+SM_THRESH = 1e-6
+SM_LEVELS = np.linspace(SM_THRESH, 1e-2, 15)
+QC_COL_THRESH = 1e-3 # kg/m2, bounds for the density-weighted column amounts on the maps
+QC_COL_LEVELS = np.logspace(-3, 0, 15)
+QI_COL_THRESH = 1e-3 # kg/m2
+QI_COL_LEVELS = np.logspace(-3, 0, 15)
+SM_COL_THRESH = 1e-4 # check the fire_smoke units, then set the top from the printed max
+SM_COL_LEVELS = np.logspace(-4, 0, 15)
+
+# Discrete norms shared by the contours and the colour bars: one colour per level bin, so the bars show blocks instead of a gradient
+QC_COL_NORM = BoundaryNorm(QC_COL_LEVELS, 256, extend='max')
+SM_COL_NORM = BoundaryNorm(SM_COL_LEVELS, 256, extend='max')
 
 def load_wrfout(data_dir, date_str):
     path = f'{data_dir}wrfout_d03_{date_str}'
@@ -127,7 +139,7 @@ def alpha_shape_from_points(points_gdf, min_points=4):
     return gpd.GeoSeries([alpha_shape], crs=points_gdf.crs)
 
 
-# --- Load config & satellite detections --------------------------------------
+# --- Load config --------------------------------------
 bounds = ()
 with open(f"{profile}/profile/config.json", 'r') as f:
     data = json.load(f)
@@ -156,9 +168,7 @@ for out_file in os.scandir(f"{profile}"):
 start_time = min(wrfouts.values())
 end_time = max(wrfouts.values())
 
-# Grab TIGN_G once from the earliest wrfout to use as the ignition-timeline
-# backdrop on the heat-flux panel (mirrors the `first_run` step in the
-# comparison script).
+# Open the earliest wrfout once for TIGN_G (ignition time). It is loaded for reference but not plotted in this script.
 earliest_file = min(wrfouts, key=wrfouts.get)
 with Dataset(os.path.join(profile, earliest_file)) as ds0:
     ignition = read_var(ds0, 'TIGN_G')
@@ -168,7 +178,7 @@ ignition_masked = np.ma.masked_where(ignition >= 1e6, ignition)
 # --- Main loop: one frame per gif_timestep ------------------------------------
 current_time = start_time
 i = 0
-saved_files = []  # track filenames in order for the GIF
+saved_files = []  # track filenames in order for the GIF and mp4
 while current_time <= end_time:
     closest_wrfout = None
     for wname, wtime in wrfouts.items():
@@ -193,59 +203,66 @@ while current_time <= end_time:
         # Fire and terrain fields
         lfn = read_var(ds, 'LFN')      # level-set function
         hgt = read_var(ds, 'HGT')      # terrain height (atm grid)
-        qcloud = to_np(getvar(ds, "QCLOUD").sum(dim="bottom_top"))
-        qice   = to_np(getvar(ds, "QICE").sum(dim="bottom_top"))
+        rho = to_np(getvar(ds, "pressure")) * 100 / (287.04 * to_np(getvar(ds, "tk"))) # air density (kg/m3)
+        dz = np.diff((read_var(ds, 'PH') + read_var(ds, 'PHB')) / 9.81, axis=0) # layer thickness (m)
+        qcloud = (to_np(getvar(ds, "QCLOUD")) * rho * dz).sum(axis=0) # column amount (kg/m2)
+        qice = (to_np(getvar(ds, "QICE")) * rho * dz).sum(axis=0) # column amount (kg/m2)
         if "fire_smoke" in ds.variables:
-            smoke = read_var(ds, "fire_smoke").sum(axis=0)
+            smoke = (read_var(ds, "fire_smoke") * rho * dz).sum(axis=0)
         elif "tr17_1" in ds.variables:
-            smoke = read_var(ds, "tr17_1").sum(axis=0)
+            smoke = (read_var(ds, "tr17_1") * rho * dz).sum(axis=0)
         else:
             smoke = np.zeros_like(qcloud)   # nothing to plot this frame
 
         print(f"max qcloud: {qcloud.max():.2e}  qice: {qice.max():.2e}  smoke: {smoke.max():.2e}")
 
-        qcloud_m = np.ma.masked_where(qcloud < QC_THRESH, qcloud)
-        qice_m   = np.ma.masked_where(qice   < QI_THRESH, qice)
-        smoke_m  = np.ma.masked_where(smoke  < SM_THRESH, smoke)
+        qcloud_m = np.ma.masked_where(qcloud < QC_COL_THRESH, qcloud)
+        qice_m   = np.ma.masked_where(qice   < QI_COL_THRESH, qice)
+        smoke_m  = np.ma.masked_where(smoke  < SM_COL_THRESH, smoke)
 
-        fig, axes = plt.subplots(1, 2, figsize=(18, 8))
+        fig, axes = plt.subplots(1, 2, figsize=(22, 10))
+        fig.subplots_adjust(left=0.05, right=0.93, bottom=0.08, top=0.92, wspace=0.6) # fixed layout, colour bars sit in their own inset axes so they never resize the panels
         ax1, ax2 = axes
+        for ax in axes.ravel():
+            ax.set_box_aspect(1) # every panel is drawn as a square box
 
-        # ── LEFT PANEL: terrain + fire perimeter + qcloud + qice ──
+        # ── LEFT PANEL: terrain + fire perimeter + wind + qcloud + qice ──
         CS = ax1.contourf(xlon, xlat, hgt, levels=20, cmap='gray')
-        cbar1 = plt.colorbar(CS, ax=ax1, pad=0.02)
+        cbar1 = fig.colorbar(CS, cax=ax1.inset_axes([1.03, 0, 0.03, 1]))
         cbar1.set_label('Terrain height (m)')
+
+        qv = wind_plot(ax1, ds, xlon, xlat, WIND_LEVEL, QUIVER_SKIP, color='white')
+        qv.set_zorder(3) # draw the arrows on top of the QCLOUD fill
+        plt.quiverkey(qv, 0.82, 0.95, U=10, label='10 m/s', labelpos='E', coordinates='figure', color='k')
 
         fire_perimeter_plot(ax1, xf, yf, lfn, color=linecolor, label=tag, zorder= 4)
 
-        CSq = ax1.contourf(xlon, xlat, qcloud_m, levels=QC_LEVELS, cmap='Blues', alpha=0.6, extend='max', zorder=2)
-        cbarq = plt.colorbar(CSq, ax=ax1, pad=0.02)
-        cbarq.set_label('QCLOUD summed over levels (kg/kg)')
+        CSq = ax1.contourf(xlon, xlat, qcloud_m, levels=QC_COL_LEVELS, norm=QC_COL_NORM, cmap='Blues', alpha=0.6, extend='max', zorder=2)
+        cbarq = fig.colorbar(plt.cm.ScalarMappable(norm=QC_COL_NORM, cmap='Blues'), cax=ax1.inset_axes([1.23, 0, 0.03, 1]), extend='max', alpha=0.6, ticks=QC_COL_LEVELS, format='%.1e') # discrete colour bar
+        cbarq.set_label('QCLOUD column (kg/m²)')
 
-        ax1.contour(xlon, xlat, qice_m, levels=QI_LEVELS, colors='plum', linewidths=0.8, zorder=3)
-        ax1.plot([], [], color='plum', label='QICE (summed)')
+        ax1.contour(xlon, xlat, qice_m, levels=QI_COL_LEVELS, colors='plum', linewidths=0.8, zorder=3)
+        ax1.plot([], [], color='plum', label='QICE (column)')
 
         ax1.set_title('Terrain + fire perimeter + wind')
         ax1.set_xlabel('Longitude (°)')
         ax1.set_ylabel('Latitude (°)')
         ax1.legend(loc='upper left', fontsize=8)
 
-        # ── RIGHT PANEL: smoke + qice + qcloud
+        # ── RIGHT PANEL: qcloud + qice + fire smoke ──
         xf_c = relax_zone_remover(xf, SR)
         yf_c = relax_zone_remover(yf, SR)
 
-        # ── RIGHT PANEL: qcloud + qice + fire smoke ──
         if qcloud_m.count() > 0:
-            ax2.contour(xlon, xlat, qcloud_m, levels=QC_LEVELS, colors='cornflowerblue', linewidths=0.8, zorder=3)
-            ax2.plot([], [], color='cornflowerblue', label='QCLOUD (summed)')
+            ax2.contour(xlon, xlat, qcloud_m, levels=QC_COL_LEVELS, colors='cornflowerblue', linewidths=0.8, zorder=3)
+            ax2.plot([], [], color='cornflowerblue', label='QCLOUD (column)')
 
         if qice_m.count() > 0:
-            ax2.contour(xlon, xlat, qice_m, levels=QI_LEVELS, colors='plum', linewidths=0.8, zorder=3)
-            ax2.plot([], [], color='plum', label='QICE (summed)')
+            ax2.contour(xlon, xlat, qice_m, levels=QI_COL_LEVELS, colors='plum', linewidths=0.8, zorder=3)
+            ax2.plot([], [], color='plum', label='QICE (column)')
 
-        if smoke_m.count() > 0:
-            CSs = ax2.contourf(xlon, xlat, smoke_m, levels=SM_LEVELS, cmap='gray_r', alpha=0.6, extend='max', zorder=3)
-            plt.colorbar(CSs, ax=ax2, pad=0.02, shrink=0.8).set_label('fire_smoke summed')
+        CSs = ax2.contourf(xlon, xlat, smoke_m, levels=SM_COL_LEVELS, norm=SM_COL_NORM, cmap='gray_r', alpha=0.6, extend='max', zorder=3)
+        fig.colorbar(plt.cm.ScalarMappable(norm=SM_COL_NORM, cmap='gray_r'), cax=ax2.inset_axes([1.03, 0, 0.03, 1]), extend='max', alpha=0.6, ticks=SM_COL_LEVELS, format='%.1e').set_label('fire_smoke column')
 
         fire_perimeter_plot(ax2, xf, yf, lfn, color=linecolor, label=tag, zorder=5)
 
@@ -255,10 +272,9 @@ while current_time <= end_time:
         ax2.legend(loc='upper left', fontsize=8)
 
         fig.suptitle(current_time.strftime(format_string))
-        plt.tight_layout()
         frame_name = current_time.strftime("%Y%m%d-%H%M")
         frame_path = f"{cloud_output_path}/cloud_{frame_name}.png"
-        plt.savefig(frame_path, dpi=150, bbox_inches='tight')
+        plt.savefig(frame_path, dpi=150) # no bbox_inches='tight' so every frame is exactly the same size
         plt.close(fig)
         saved_files.append(frame_path)
 
@@ -267,12 +283,18 @@ while current_time <= end_time:
 
 print(f"Saved {i} frames to {cloud_output_path}")
 
-# --- Assemble the frames into a GIF -------------------------------------------
+# --- Assemble the frames into a GIF and an mp4 -------------------------------------------
 if len(saved_files) > 1:
     gif_path = f"{cloud_output_path}/cloud_animation.gif"
     with imageio.get_writer(gif_path, mode='I', fps=gif_fps, loop=0) as writer:
         for fname in saved_files:
             writer.append_data(imageio.imread(fname))
     print(f'Saved animation: {gif_path}')
+
+    video_path = f"{cloud_output_path}/cloud_animation.mp4"
+    with imageio.get_writer(video_path, fps=gif_fps, codec='libx264', quality=8, pixelformat='yuv420p') as writer:
+        for fname in saved_files:
+            writer.append_data(imageio.imread(fname))
+    print(f'Saved video: {video_path}')
 else:
-    print('No frames were saved — skipping GIF creation.')
+    print('No frames were saved — skipping GIF and video creation.')
