@@ -1,0 +1,15 @@
+NFUEL_CAT,color,label
+1,#e6e68a,FM1 short grass
+2,#c8d96f,FM2 timber grass
+3,#8fbf4d,FM3 tall grass
+4,#6b8e23,FM4 chaparral
+5,#a0b87a,FM5 brush
+6,#c9a66b,FM6 dormant brush
+7,#b5835a,FM7 southern rough
+8,#2e7d4f,FM8 closed timber litter
+9,#5c9e6e,FM9 hardwood litter
+10,#1f5f3a,FM10 timber understory
+11,#d9a0a0,FM11 light slash
+12,#b86b6b,FM12 medium slash
+13,#7a3b3b,FM13 heavy slash
+14,#9e9e9e,No fuel
