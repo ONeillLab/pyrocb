@@ -415,7 +415,7 @@ while current_time <= end_time:
                 lc = LineCollection(frp_segs[frp_on], cmap='inferno', norm=FRP_NORM, linewidths=6, capstyle='butt', zorder=5)
                 lc.set_array(frp_line[:-1][frp_on])
                 ax.add_collection(lc)
-            fig.colorbar(plt.cm.ScalarMappable(norm=FRP_NORM, cmap='inferno'), cax=ax.inset_axes([0.1, -0.22, 0.8, 0.03]), orientation='horizontal', extend='max', ticks=FRP_LEVELS).set_label(f'Ground fire heat flux (W/m²)')
+            fig.colorbar(plt.cm.ScalarMappable(norm=FRP_NORM, cmap='copper_r'), cax=ax.inset_axes([0.1, -0.22, 0.8, 0.03]), orientation='horizontal', extend='max', ticks=FRP_LEVELS).set_label(f'Ground fire heat flux (W/m²)')
 
             ax.set_ylim(CROSS_Z[0], CROSS_Z[-1])
             handles, labels = ax.get_legend_handles_labels()
